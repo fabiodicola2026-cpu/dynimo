@@ -1,0 +1,847 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Auto Dino">
+    <meta name="theme-color" content="#0f172a">
+    <title>Auto Dino • PWA</title>
+    <link rel="manifest" href="manifest.json">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&amp;display=swap');
+        
+        :root {
+            --primary: #22c55e;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            background: #0f172a;
+            color: #e2e8f0;
+            font-family: "Press Start 2P", system-ui, -apple-system, sans-serif;
+            overflow: hidden;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            touch-action: manipulation;
+        }
+        
+        .header {
+            text-align: center;
+            margin-bottom: 16px;
+            z-index: 10;
+        }
+        
+        .header h1 {
+            font-size: 28px;
+            color: #22c55e;
+            text-shadow: 3px 3px 0 #166534;
+            margin-bottom: 4px;
+        }
+        
+        .header p {
+            font-size: 11px;
+            color: #64748b;
+            letter-spacing: 1px;
+        }
+        
+        .game-container {
+            position: relative;
+            border: 6px solid #22c55e;
+            border-radius: 12px;
+            box-shadow: 0 0 0 8px #166534,
+                        0 25px 50px -12px rgb(0 0 0 / 0.4);
+            background: #0f172a;
+            overflow: hidden;
+        }
+        
+        canvas {
+            display: block;
+            background: #e0f2fe;
+            image-rendering: crisp-edges;
+        }
+        
+        .ui-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            pointer-events: none;
+            z-index: 5;
+        }
+        
+        .score-display {
+            position: absolute;
+            top: 16px;
+            right: 20px;
+            background: rgba(15, 23, 42, 0.85);
+            padding: 8px 16px;
+            border-radius: 8px;
+            border: 2px solid #22c55e;
+            font-size: 14px;
+            color: #22c55e;
+            text-shadow: 1px 1px 0 #166534;
+            pointer-events: none;
+        }
+        
+        .high-score {
+            position: absolute;
+            top: 16px;
+            left: 20px;
+            background: rgba(15, 23, 42, 0.85);
+            padding: 6px 12px;
+            border-radius: 8px;
+            border: 2px solid #64748b;
+            font-size: 11px;
+            color: #94a3b8;
+            pointer-events: none;
+        }
+        
+        .status {
+            position: absolute;
+            bottom: 12px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(15, 23, 42, 0.9);
+            padding: 4px 14px;
+            border-radius: 20px;
+            font-size: 10px;
+            color: #64748b;
+            border: 1px solid #334155;
+            pointer-events: none;
+        }
+        
+        .game-over {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(15, 23, 42, 0.92);
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 20;
+            pointer-events: all;
+        }
+        
+        .game-over.show {
+            display: flex;
+        }
+        
+        .game-over h2 {
+            font-size: 32px;
+            color: #ef4444;
+            margin-bottom: 12px;
+            text-shadow: 3px 3px 0 #7f1d1d;
+        }
+        
+        .final-score {
+            font-size: 48px;
+            color: #22c55e;
+            margin: 8px 0;
+            text-shadow: 2px 2px 0 #166534;
+        }
+        
+        .btn {
+            background: #22c55e;
+            color: #0f172a;
+            border: none;
+            padding: 14px 32px;
+            font-family: "Press Start 2P", system-ui;
+            font-size: 14px;
+            font-weight: bold;
+            border-radius: 8px;
+            cursor: pointer;
+            margin-top: 20px;
+            box-shadow: 0 10px 15px -3px rgb(34 197 94 / 0.3);
+            transition: all 0.1s ease;
+            pointer-events: all;
+        }
+        
+        .btn:active {
+            transform: scale(0.95);
+            box-shadow: 0 5px 10px -3px rgb(34 197 94 / 0.3);
+        }
+        
+        .footer {
+            margin-top: 16px;
+            font-size: 10px;
+            color: #475569;
+            text-align: center;
+            max-width: 420px;
+        }
+        
+        .footer a {
+            color: #64748b;
+            text-decoration: none;
+        }
+        
+        .legend {
+            display: flex;
+            gap: 16px;
+            justify-content: center;
+            margin-top: 8px;
+            font-size: 9px;
+            color: #64748b;
+        }
+        
+        .legend span {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🦕 AUTO DINO</h1>
+        <p>AI-POWERED • ENDLESS RUNNER • PWA</p>
+    </div>
+    
+    <div class="game-container">
+        <canvas id="game" width="800" height="300"></canvas>
+        
+        <div class="ui-overlay">
+            <!-- High Score -->
+            <div class="high-score">
+                HI: <span id="high-score">00000</span>
+            </div>
+            
+            <!-- Current Score -->
+            <div class="score-display">
+                <span id="score">00000</span>
+            </div>
+            
+            <!-- Status -->
+            <div class="status">
+                🤖 AUTO MODE • WATCH THE DINO PLAY
+            </div>
+            
+            <!-- Game Over Screen -->
+            <div id="game-over" class="game-over">
+                <h2>GAME OVER</h2>
+                <div style="text-align: center;">
+                    <div style="font-size: 12px; color: #94a3b8; margin-bottom: 4px;">FINAL SCORE</div>
+                    <div class="final-score" id="final-score">00000</div>
+                    <div style="font-size: 11px; color: #64748b;">HIGH SCORE: <span id="final-high">00000</span></div>
+                </div>
+                <button class="btn" onclick="restartGame()">PLAY AGAIN</button>
+                <div style="margin-top: 16px; font-size: 9px; color: #475569;">
+                    Tap anywhere or press SPACE
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="footer">
+        <div class="legend">
+            <span>🌵 Cactus</span>
+            <span>🦅 Bird</span>
+            <span>⚡ Auto Jump AI</span>
+        </div>
+        <p style="margin-top: 8px;">
+            Install on iOS: Safari → Share → Add to Home Screen<br>
+            Works offline • No internet needed after install
+        </p>
+    </div>
+
+    <script>
+        // Register Service Worker for PWA
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('sw.js')
+                    .then(reg => console.log('✅ PWA Service Worker registered'))
+                    .catch(err => console.log('SW registration failed:', err));
+            });
+        }
+        
+        // Game Constants
+        const CANVAS_WIDTH = 800;
+        const CANVAS_HEIGHT = 300;
+        const GROUND_Y = 240;
+        const GRAVITY = 0.85;
+        const JUMP_VELOCITY = -16;
+        const INITIAL_SPEED = 4.2;
+        const AUTO_JUMP_DISTANCE = 135;
+        
+        // Game Variables
+        let canvas, ctx;
+        let dino = { x: 90, y: GROUND_Y - 40, vy: 0, width: 42, height: 42, jumping: false, legFrame: 0 };
+        let obstacles = [];
+        let clouds = [];
+        let particles = [];
+        let score = 0;
+        let highScore = 0;
+        let speed = INITIAL_SPEED;
+        let frame = 0;
+        let gameOver = false;
+        let lastSpawn = 0;
+        let spawnInterval = 55;
+        
+        // Load high score
+        function loadHighScore() {
+            const saved = localStorage.getItem('autoDinoHighScore');
+            highScore = saved ? parseInt(saved) : 1240;
+            document.getElementById('high-score').textContent = String(highScore).padStart(5, '0');
+        }
+        
+        function saveHighScore() {
+            if (score > highScore) {
+                highScore = score;
+                localStorage.setItem('autoDinoHighScore', highScore);
+                document.getElementById('high-score').textContent = String(highScore).padStart(5, '0');
+            }
+        }
+        
+        // Initialize Canvas
+        function initCanvas() {
+            canvas = document.getElementById('game');
+            ctx = canvas.getContext('2d', { alpha: true });
+            
+            // Initial clouds
+            clouds = [
+                { x: 150, y: 70, size: 1.0 },
+                { x: 380, y: 95, size: 0.7 },
+                { x: 620, y: 65, size: 1.1 }
+            ];
+            
+            // Event listeners
+            canvas.addEventListener('click', handleClick);
+            document.addEventListener('keydown', handleKeyDown);
+            document.addEventListener('keyup', handleKeyUp);
+            
+            // Touch support for iOS
+            canvas.addEventListener('touchstart', (e) => {
+                e.preventDefault();
+                handleClick();
+            });
+            
+            loadHighScore();
+        }
+        
+        function handleClick() {
+            if (gameOver) {
+                restartGame();
+            } else {
+                // Allow manual jump even in auto mode (fun!)
+                if (!dino.jumping) {
+                    jump();
+                }
+            }
+        }
+        
+        function handleKeyDown(e) {
+            if (e.code === 'Space') {
+                e.preventDefault();
+                if (gameOver) {
+                    restartGame();
+                } else if (!dino.jumping) {
+                    jump();
+                }
+            }
+        }
+        
+        function handleKeyUp(e) {
+            // Future: ducking
+        }
+        
+        function jump() {
+            if (!dino.jumping) {
+                dino.vy = JUMP_VELOCITY;
+                dino.jumping = true;
+                dino.legFrame = 0;
+                
+                // Jump particles
+                for (let i = 0; i < 8; i++) {
+                    particles.push({
+                        x: dino.x + 20,
+                        y: GROUND_Y - 5,
+                        vx: (Math.random() - 0.5) * 3,
+                        vy: -Math.random() * 2 - 1,
+                        life: 18,
+                        size: Math.random() * 3 + 2
+                    });
+                }
+            }
+        }
+        
+        // Spawn obstacle
+        function spawnObstacle() {
+            const type = Math.random() < 0.78 ? 'cactus' : 'bird';
+            const x = CANVAS_WIDTH + 30;
+            
+            if (type === 'cactus') {
+                const height = Math.random() < 0.6 ? 48 : 62;
+                obstacles.push({
+                    x: x,
+                    y: GROUND_Y - height,
+                    width: 28,
+                    height: height,
+                    type: 'cactus',
+                    passed: false
+                });
+            } else {
+                // Bird
+                const birdY = GROUND_Y - 95 - Math.random() * 45;
+                obstacles.push({
+                    x: x,
+                    y: birdY,
+                    width: 32,
+                    height: 22,
+                    type: 'bird',
+                    wingFrame: 0,
+                    passed: false
+                });
+            }
+        }
+        
+        // Update game state
+        function update() {
+            if (gameOver) return;
+            
+            frame++;
+            score++;
+            
+            // Increase difficulty
+            if (score % 180 === 0 && speed < 8.5) {
+                speed += 0.35;
+            }
+            
+            // Spawn obstacles
+            lastSpawn++;
+            if (lastSpawn > spawnInterval) {
+                spawnObstacle();
+                lastSpawn = 0;
+                // Randomize next spawn a bit
+                spawnInterval = 48 + Math.random() * 28;
+            }
+            
+            // Update dino physics
+            if (dino.jumping) {
+                dino.y += dino.vy;
+                dino.vy += GRAVITY;
+                
+                if (dino.y >= GROUND_Y - dino.height) {
+                    dino.y = GROUND_Y - dino.height;
+                    dino.vy = 0;
+                    dino.jumping = false;
+                    
+                    // Landing particles
+                    for (let i = 0; i < 5; i++) {
+                        particles.push({
+                            x: dino.x + 15 + Math.random() * 12,
+                            y: GROUND_Y - 2,
+                            vx: (Math.random() - 0.5) * 2.5,
+                            vy: -Math.random() * 1.5,
+                            life: 12,
+                            size: Math.random() * 2.5 + 1.5
+                        });
+                    }
+                }
+            } else {
+                dino.legFrame = (dino.legFrame + 0.18) % (Math.PI * 2);
+            }
+            
+            // === AUTO JUMP AI ===
+            let closestDist = Infinity;
+            let closestObs = null;
+            
+            for (let obs of obstacles) {
+                const dist = obs.x - dino.x;
+                if (dist > 0 && dist < closestDist) {
+                    closestDist = dist;
+                    closestObs = obs;
+                }
+            }
+            
+            if (closestObs && !dino.jumping && closestDist < AUTO_JUMP_DISTANCE && closestDist > 22) {
+                // Check if we need to jump for this obstacle
+                const obsHeight = closestObs.height || 30;
+                const dinoTop = dino.y;
+                
+                if (closestObs.type === 'cactus') {
+                    if (dinoTop > GROUND_Y - 75) { // Need to jump
+                        jump();
+                    }
+                } else if (closestObs.type === 'bird') {
+                    // Jump if bird is low, or duck (but no duck yet, so jump early)
+                    if (closestObs.y > GROUND_Y - 110) {
+                        jump();
+                    }
+                }
+            }
+            
+            // Update obstacles
+            for (let i = obstacles.length - 1; i >= 0; i--) {
+                const obs = obstacles[i];
+                obs.x -= speed;
+                
+                // Bird wing animation
+                if (obs.type === 'bird') {
+                    obs.wingFrame = (obs.wingFrame + 0.25) % (Math.PI * 2);
+                }
+                
+                // Score bonus when passed
+                if (!obs.passed && obs.x + obs.width < dino.x) {
+                    obs.passed = true;
+                    score += 8;
+                }
+                
+                // Remove off-screen
+                if (obs.x < -60) {
+                    obstacles.splice(i, 1);
+                }
+            }
+            
+            // Update clouds (slow parallax)
+            for (let cloud of clouds) {
+                cloud.x -= speed * 0.22;
+                if (cloud.x < -80) {
+                    cloud.x = CANVAS_WIDTH + 40;
+                    cloud.y = 55 + Math.random() * 50;
+                }
+            }
+            
+            // Update particles
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const p = particles[i];
+                p.x += p.vx;
+                p.y += p.vy;
+                p.vy += 0.12;
+                p.life--;
+                if (p.life <= 0) particles.splice(i, 1);
+            }
+            
+            // Collision detection
+            for (let obs of obstacles) {
+                if (checkCollision(dino, obs)) {
+                    gameOver = true;
+                    saveHighScore();
+                    showGameOver();
+                    return;
+                }
+            }
+            
+            // Update score display
+            document.getElementById('score').textContent = String(Math.floor(score / 2)).padStart(5, '0');
+        }
+        
+        function checkCollision(a, b) {
+            const padding = 4;
+            return !(
+                a.x + a.width - padding < b.x + padding ||
+                a.x + padding > b.x + b.width - padding ||
+                a.y + a.height - padding < b.y + padding ||
+                a.y + padding > b.y + b.height - padding
+            );
+        }
+        
+        // Draw everything
+        function draw() {
+            ctx.save();
+            
+            // Sky gradient
+            const skyGrad = ctx.createLinearGradient(0, 0, 0, GROUND_Y);
+            skyGrad.addColorStop(0, '#bae6fd');
+            skyGrad.addColorStop(0.6, '#e0f2fe');
+            ctx.fillStyle = skyGrad;
+            ctx.fillRect(0, 0, CANVAS_WIDTH, GROUND_Y);
+            
+            // Sun
+            ctx.fillStyle = '#fbbf24';
+            ctx.beginPath();
+            ctx.arc(680, 68, 22, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = 'rgba(251, 191, 36, 0.3)';
+            ctx.beginPath();
+            ctx.arc(680, 68, 34, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // Clouds
+            ctx.fillStyle = '#f1f5f9';
+            for (let cloud of clouds) {
+                const cx = cloud.x;
+                const cy = cloud.y;
+                const s = cloud.size;
+                
+                ctx.beginPath();
+                ctx.ellipse(cx, cy, 22 * s, 9 * s, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.beginPath();
+                ctx.ellipse(cx + 18 * s, cy - 3, 16 * s, 11 * s, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.beginPath();
+                ctx.ellipse(cx - 16 * s, cy + 2, 13 * s, 8 * s, 0, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            
+            // Ground
+            ctx.fillStyle = '#854d0e';
+            ctx.fillRect(0, GROUND_Y, CANVAS_WIDTH, CANVAS_HEIGHT - GROUND_Y);
+            
+            // Ground detail (scrolling)
+            ctx.strokeStyle = '#713f12';
+            ctx.lineWidth = 2.5;
+            const groundOffset = (frame * speed * 0.6) % 38;
+            
+            for (let x = -groundOffset; x < CANVAS_WIDTH + 40; x += 38) {
+                ctx.beginPath();
+                ctx.moveTo(x, GROUND_Y + 8);
+                ctx.lineTo(x + 18, GROUND_Y + 18);
+                ctx.stroke();
+                
+                ctx.beginPath();
+                ctx.moveTo(x + 22, GROUND_Y + 5);
+                ctx.lineTo(x + 35, GROUND_Y + 14);
+                ctx.stroke();
+            }
+            
+            // Ground top line
+            ctx.strokeStyle = '#a16207';
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.moveTo(0, GROUND_Y);
+            ctx.lineTo(CANVAS_WIDTH, GROUND_Y);
+            ctx.stroke();
+            
+            // Draw obstacles
+            for (let obs of obstacles) {
+                if (obs.type === 'cactus') {
+                    // Cactus body
+                    ctx.fillStyle = '#166534';
+                    ctx.fillRect(obs.x, obs.y, obs.width, obs.height);
+                    
+                    // Cactus highlight
+                    ctx.fillStyle = '#4ade80';
+                    ctx.fillRect(obs.x + 3, obs.y + 3, 6, obs.height - 6);
+                    
+                    // Spikes / arms
+                    ctx.strokeStyle = '#14532d';
+                    ctx.lineWidth = 3;
+                    
+                    // Left arm
+                    ctx.beginPath();
+                    ctx.moveTo(obs.x + 4, obs.y + 18);
+                    ctx.lineTo(obs.x - 9, obs.y + 12);
+                    ctx.stroke();
+                    ctx.beginPath();
+                    ctx.moveTo(obs.x - 9, obs.y + 12);
+                    ctx.lineTo(obs.x - 9, obs.y + 22);
+                    ctx.stroke();
+                    
+                    // Right arm
+                    ctx.beginPath();
+                    ctx.moveTo(obs.x + obs.width - 4, obs.y + 26);
+                    ctx.lineTo(obs.x + obs.width + 10, obs.y + 20);
+                    ctx.stroke();
+                    ctx.beginPath();
+                    ctx.moveTo(obs.x + obs.width + 10, obs.y + 20);
+                    ctx.lineTo(obs.x + obs.width + 10, obs.y + 30);
+                    ctx.stroke();
+                    
+                    // Top spikes
+                    ctx.fillStyle = '#14532d';
+                    ctx.fillRect(obs.x + 8, obs.y - 6, 5, 8);
+                    ctx.fillRect(obs.x + 16, obs.y - 4, 4, 6);
+                    
+                } else if (obs.type === 'bird') {
+                    // Bird body
+                    ctx.fillStyle = '#b91c1c';
+                    ctx.beginPath();
+                    ctx.ellipse(obs.x + 14, obs.y + 11, 14, 9, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                    
+                    // Wing
+                    const wingY = Math.sin(obs.wingFrame) * 4;
+                    ctx.fillStyle = '#991b1b';
+                    ctx.beginPath();
+                    ctx.moveTo(obs.x + 8, obs.y + 11);
+                    ctx.lineTo(obs.x + 22, obs.y + 11 + wingY);
+                    ctx.lineTo(obs.x + 8, obs.y + 15);
+                    ctx.fill();
+                    
+                    // Beak
+                    ctx.fillStyle = '#fbbf24';
+                    ctx.beginPath();
+                    ctx.moveTo(obs.x + 26, obs.y + 10);
+                    ctx.lineTo(obs.x + 33, obs.y + 11);
+                    ctx.lineTo(obs.x + 26, obs.y + 13);
+                    ctx.fill();
+                    
+                    // Eye
+                    ctx.fillStyle = '#fff';
+                    ctx.beginPath();
+                    ctx.arc(obs.x + 18, obs.y + 9, 3.5, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.fillStyle = '#000';
+                    ctx.beginPath();
+                    ctx.arc(obs.x + 19, obs.y + 9, 1.5, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            }
+            
+            // Draw Dino
+            const dinoX = dino.x;
+            const dinoY = dino.y;
+            const legOffset = dino.jumping ? 0 : Math.sin(dino.legFrame) * 3.5;
+            
+            ctx.save();
+            ctx.translate(dinoX, dinoY);
+            
+            // Tail
+            ctx.fillStyle = '#15803d';
+            ctx.beginPath();
+            ctx.moveTo(8, 22);
+            ctx.quadraticCurveTo(-8, 18, -12, 26);
+            ctx.quadraticCurveTo(-6, 30, 6, 28);
+            ctx.fill();
+            
+            // Body
+            ctx.fillStyle = '#22c55e';
+            ctx.fillRect(6, 8, 28, 24);
+            ctx.fillStyle = '#4ade80';
+            ctx.fillRect(9, 10, 8, 18);
+            
+            // Head
+            ctx.fillStyle = '#22c55e';
+            ctx.beginPath();
+            ctx.roundRect(26, 4, 18, 16, 4);
+            ctx.fill();
+            
+            // Eye
+            ctx.fillStyle = '#fff';
+            ctx.beginPath();
+            ctx.arc(36, 11, 4, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#166534';
+            ctx.beginPath();
+            ctx.arc(37, 11, 2, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // Smile
+            ctx.strokeStyle = '#166534';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.arc(38, 15, 3, 0.2, Math.PI - 0.2);
+            ctx.stroke();
+            
+            // Legs
+            ctx.fillStyle = '#15803d';
+            // Back leg
+            ctx.fillRect(10, 30, 5, 10 + legOffset * 0.6);
+            // Front leg
+            ctx.fillRect(24, 30, 5, 10 - legOffset * 0.6);
+            
+            // Foot
+            ctx.fillStyle = '#166534';
+            ctx.fillRect(8, 38, 9, 4);
+            ctx.fillRect(22, 38, 9, 4);
+            
+            ctx.restore();
+            
+            // Particles
+            ctx.fillStyle = '#86efac';
+            for (let p of particles) {
+                const alpha = p.life / 18;
+                ctx.globalAlpha = alpha;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            ctx.globalAlpha = 1;
+            
+            ctx.restore();
+            
+            // Speed lines (when fast)
+            if (speed > 6) {
+                ctx.strokeStyle = 'rgba(148, 163, 184, 0.25)';
+                ctx.lineWidth = 1;
+                for (let i = 0; i < 5; i++) {
+                    const lx = 120 + (frame * 3 + i * 18) % 180;
+                    ctx.beginPath();
+                    ctx.moveTo(lx, 80 + i * 22);
+                    ctx.lineTo(lx + 35, 80 + i * 22);
+                    ctx.stroke();
+                }
+            }
+        }
+        
+        // Main game loop
+        function gameLoop() {
+            update();
+            draw();
+            
+            if (!gameOver) {
+                requestAnimationFrame(gameLoop);
+            }
+        }
+        
+        function showGameOver() {
+            const go = document.getElementById('game-over');
+            document.getElementById('final-score').textContent = String(Math.floor(score / 2)).padStart(5, '0');
+            document.getElementById('final-high').textContent = String(highScore).padStart(5, '0');
+            go.classList.add('show');
+        }
+        
+        function restartGame() {
+            // Reset state
+            dino = { x: 90, y: GROUND_Y - 40, vy: 0, width: 42, height: 42, jumping: false, legFrame: 0 };
+            obstacles = [];
+            particles = [];
+            score = 0;
+            speed = INITIAL_SPEED;
+            frame = 0;
+            lastSpawn = 0;
+            gameOver = false;
+            
+            // Hide game over
+            document.getElementById('game-over').classList.remove('show');
+            document.getElementById('score').textContent = '00000';
+            
+            // Restart loop
+            requestAnimationFrame(gameLoop);
+        }
+        
+        // Start the game
+        function startGame() {
+            initCanvas();
+            
+            // Initial obstacles
+            setTimeout(() => {
+                if (!gameOver) spawnObstacle();
+            }, 800);
+            
+            // Start loop
+            requestAnimationFrame(gameLoop);
+            
+            // Easter egg: press 'a' to toggle auto (demo)
+            document.addEventListener('keypress', (e) => {
+                if (e.key.toLowerCase() === 'a' && !gameOver) {
+                    const status = document.querySelector('.status');
+                    status.textContent = status.textContent.includes('AUTO') 
+                        ? '🎮 MANUAL MODE • SPACE TO JUMP' 
+                        : '🤖 AUTO MODE • WATCH THE DINO PLAY';
+                }
+            });
+            
+            // Welcome message in console
+            console.log('%c[Auto Dino PWA] 🦕 Game ready! Install as PWA on iOS/Android.', 'color:#22c55e');
+        }
+        
+        // Boot
+        window.onload = startGame;
+    </script>
+</body>
+</html>
